@@ -1,0 +1,19 @@
+
+# Environment and credentials
+.env
+.env.*
+*.key
+*.pem
+!backend/certs/global-bundle.pem
+
+# Dependencies
+node_modules/
+
+# Backup and log files
+*.backup
+*.bak
+*.log
+
+# Temporary testing files
+test-*.js
+seed-*.js

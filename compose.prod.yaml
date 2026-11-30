@@ -1,0 +1,38 @@
+
+services:
+  backend:
+    image: josephantonyi157/cravely-backend:${IMAGE_TAG:?IMAGE_TAG required}
+    container_name: cravely-backend
+    env_file:
+      - ./backend/.env.docker
+    environment:
+      HOST: "0.0.0.0"
+    restart: unless-stopped
+    networks:
+      - cravely-network
+
+  worker:
+    image: josephantonyi157/cravely-backend:${IMAGE_TAG:?IMAGE_TAG required}
+    container_name: cravely-worker
+    command: ["node", "order-worker.js"]
+    env_file:
+      - ./backend/.env.docker
+    restart: unless-stopped
+    networks:
+      - cravely-network
+
+  frontend:
+    image: josephantonyi157/cravely-frontend:${IMAGE_TAG:?IMAGE_TAG required}
+    container_name: cravely-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - cravely-network
+
+networks:
+  cravely-network:
+    driver: bridge
+

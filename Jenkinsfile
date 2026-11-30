@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -11,6 +10,7 @@ pipeline {
         DOCKERHUB_USER = 'josephantonyi157'
         FRONTEND_IMAGE = 'josephantonyi157/cravely-frontend'
         BACKEND_IMAGE = 'josephantonyi157/cravely-backend'
+        DEPLOY_HOST = '172.31.45.14'
     }
 
     stages {
@@ -34,9 +34,7 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm $FRONTEND_IMAGE:$BUILD_NUMBER nginx -v
-
                     docker run --rm $BACKEND_IMAGE:$BUILD_NUMBER node --check server.js
-
                     docker run --rm $BACKEND_IMAGE:$BUILD_NUMBER node --check order-worker.js
                 '''
             }
@@ -64,15 +62,37 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy to AWS EC2') {
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'cravely-deploy-ssh',
+                        keyFileVariable: 'DEPLOY_KEY',
+                        usernameVariable: 'DEPLOY_USER'
+                    )
+                ]) {
+                    sh '''
+                        ssh -i "$DEPLOY_KEY" \
+                        -o BatchMode=yes \
+                        -o StrictHostKeyChecking=yes \
+                        -o UserKnownHostsFile=/var/lib/jenkins/.ssh/known_hosts \
+                        -o ConnectTimeout=10 \
+                        "$DEPLOY_USER@$DEPLOY_HOST" \
+                        "/home/ubuntu/CRAVELY-APP/deploy.sh $BUILD_NUMBER"
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'CRAVELY CI pipeline completed successfully!'
+            echo 'CRAVELY CI/CD pipeline completed successfully!'
         }
 
         failure {
-            echo 'CRAVELY pipeline failed. Check console output.'
+            echo 'CRAVELY CI/CD pipeline failed. Check console output.'
         }
     }
 }

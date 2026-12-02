@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cravely-worker
+  namespace: cravely
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cravely-worker
+  template:
+    metadata:
+      labels:
+        app: cravely-worker
+    spec:
+      containers:
+        - name: worker
+          image: josephantonyi157/cravely-backend:2
+          command: ["node", "order-worker.js"]
+          envFrom:
+            - configMapRef:
+                name: cravely-config
+            - secretRef:
+                name: cravely-secret
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"

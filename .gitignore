@@ -17,3 +17,9 @@ node_modules/
 # Temporary testing files
 test-*.js
 seed-*.js
+
+# Kubernetes environment-specific configuration
+/k8s/configmap.yaml
+/k8s/secret.yaml
+/k8s/secrets.yaml
+*.kubeconfig

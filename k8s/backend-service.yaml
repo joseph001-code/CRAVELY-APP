@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: cravely
+spec:
+  type: ClusterIP
+  selector:
+    app: cravely-backend
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000

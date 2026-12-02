@@ -10,7 +10,8 @@ pipeline {
         DOCKERHUB_USER = 'josephantonyi157'
         FRONTEND_IMAGE = 'josephantonyi157/cravely-frontend'
         BACKEND_IMAGE = 'josephantonyi157/cravely-backend'
-        DEPLOY_HOST = '172.31.45.14'
+        KUBECONFIG = '/var/lib/jenkins/.kube/config'
+        K8S_NAMESPACE = 'cravely'
     }
 
     stages {
@@ -34,8 +35,14 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm $FRONTEND_IMAGE:$BUILD_NUMBER nginx -v
+
                     docker run --rm $BACKEND_IMAGE:$BUILD_NUMBER node --check server.js
+
                     docker run --rm $BACKEND_IMAGE:$BUILD_NUMBER node --check order-worker.js
+
+                    docker run --rm $BACKEND_IMAGE:$BUILD_NUMBER node --check metrics.js
+
+                    docker run --rm $BACKEND_IMAGE:$BUILD_NUMBER node -e 'require("./metrics.js").register.metrics().then(m => { if (!m.includes("cravely_successful_payments_total")) process.exit(1); console.log("Prometheus metrics test passed"); }).catch(() => process.exit(1))'
                 '''
             }
         }
@@ -51,6 +58,7 @@ pipeline {
                 ]) {
                     sh '''
                         set +x
+
                         export DOCKER_CONFIG="$(mktemp -d)"
                         trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
@@ -63,32 +71,39 @@ pipeline {
             }
         }
 
-        stage('Deploy to AWS EC2') {
+        stage('Deploy to Kubernetes') {
             steps {
-                withCredentials([
-                    sshUserPrivateKey(
-                        credentialsId: 'cravely-deploy-ssh',
-                        keyFileVariable: 'DEPLOY_KEY',
-                        usernameVariable: 'DEPLOY_USER'
-                    )
-                ]) {
-                    sh '''
-                        ssh -i "$DEPLOY_KEY" \
-                        -o BatchMode=yes \
-                        -o StrictHostKeyChecking=yes \
-                        -o UserKnownHostsFile=/var/lib/jenkins/.ssh/known_hosts \
-                        -o ConnectTimeout=10 \
-                        "$DEPLOY_USER@$DEPLOY_HOST" \
-                        "/home/ubuntu/CRAVELY-APP/deploy.sh $BUILD_NUMBER"
-                    '''
-                }
+                sh '''
+                    kubectl -n $K8S_NAMESPACE set image deployment/cravely-backend backend=$BACKEND_IMAGE:$BUILD_NUMBER
+
+                    kubectl -n $K8S_NAMESPACE rollout status deployment/cravely-backend --timeout=180s
+
+                    kubectl -n $K8S_NAMESPACE set image deployment/cravely-worker worker=$BACKEND_IMAGE:$BUILD_NUMBER
+
+                    kubectl -n $K8S_NAMESPACE rollout status deployment/cravely-worker --timeout=180s
+
+                    kubectl -n $K8S_NAMESPACE set image deployment/cravely-frontend frontend=$FRONTEND_IMAGE:$BUILD_NUMBER
+                '''
+            }
+        }
+
+        stage('Verify Kubernetes Rollout') {
+            steps {
+                sh '''
+                    kubectl -n $K8S_NAMESPACE rollout status deployment/cravely-frontend --timeout=180s
+
+                    kubectl -n $K8S_NAMESPACE get deployment cravely-backend cravely-frontend cravely-worker
+
+                    echo "CRAVELY Kubernetes Deployment Successful"
+                    echo "Deployed Version: $BUILD_NUMBER"
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'CRAVELY CI/CD pipeline completed successfully!'
+            echo 'CRAVELY Kubernetes CI/CD pipeline completed successfully!'
         }
 
         failure {
@@ -96,4 +111,3 @@ pipeline {
         }
     }
 }
-

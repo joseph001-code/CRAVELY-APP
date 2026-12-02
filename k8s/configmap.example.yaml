@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cravely-config
+  namespace: cravely
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  HOST: "0.0.0.0"
+  AWS_REGION: "ap-south-2"
+  DB_HOST: "YOUR_RDS_ENDPOINT"
+  DB_PORT: "3306"
+  DB_NAME: "cravely_db"
+  SNS_TOPIC_ARN: "YOUR_SNS_TOPIC_ARN"
+  SQS_QUEUE_URL: "YOUR_SQS_QUEUE_URL"

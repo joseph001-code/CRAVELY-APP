@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cravely-jenkins
+  namespace: cravely
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cravely-deployer
+  namespace: cravely
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames:
+      - cravely-backend
+      - cravely-frontend
+      - cravely-worker
+    verbs: ["get", "patch", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cravely-jenkins-binding
+  namespace: cravely
+subjects:
+  - kind: ServiceAccount
+    name: cravely-jenkins
+    namespace: cravely
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cravely-deployer

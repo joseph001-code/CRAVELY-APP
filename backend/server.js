@@ -6,6 +6,13 @@ const db = require("./db.js");
 const razorpay = require("./razorpay.js");
 const { archiveOrder } = require("./order-archive.js");
 const { publishOrderNotification } = require("./order-notification.js");
+const {
+    register,
+    httpRequestsTotal,
+    httpRequestDuration,
+    successfulPayments,
+    confirmedOrders
+} = require("./metrics.js");
 
 async function notifySafely(orderId) {
     try {
@@ -37,8 +44,42 @@ async function archiveSafely(orderId) {
 
 const app = express();
 
+// Prometheus HTTP monitoring middleware
+app.use((req, res, next) => {
+    if (req.path === "/metrics" || req.path === "/health") {
+        return next();
+    }
+
+    const start = process.hrtime.bigint();
+
+    res.on("finish", () => {
+        const duration =
+            Number(process.hrtime.bigint() - start) / 1e9;
+
+        const labels = {
+            method: req.method,
+            route: req.route?.path || "unmatched",
+            status_code: String(res.statusCode)
+        };
+
+        httpRequestsTotal.inc(labels);
+        httpRequestDuration.observe(labels, duration);
+    });
+
+    next();
+});
+
 app.use(express.json());
 
+// Prometheus Metrics API
+app.get("/metrics", async (req, res) => {
+    try {
+        res.set("Content-Type", register.contentType);
+        res.end(await register.metrics());
+    } catch (error) {
+        res.status(500).send("Unable to collect metrics");
+    }
+});
 // Health Check API
 app.get("/health", (req, res) => {
     res.json({
@@ -438,6 +479,9 @@ app.post("/api/payments/verify", async (req, res) => {
         );
 
         await connection.commit();
+
+        successfulPayments.inc();
+        confirmedOrders.inc();
 
         console.log(
             `Order ${record.order_id}: Payment verified`

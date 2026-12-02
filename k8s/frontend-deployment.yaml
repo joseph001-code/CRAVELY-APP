@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cravely-frontend
+  namespace: cravely
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cravely-frontend
+  template:
+    metadata:
+      labels:
+        app: cravely-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: josephantonyi157/cravely-frontend:2
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 20

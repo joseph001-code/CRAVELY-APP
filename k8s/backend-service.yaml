@@ -3,11 +3,14 @@ kind: Service
 metadata:
   name: backend
   namespace: cravely
+  labels:
+    app: cravely-backend
 spec:
   type: ClusterIP
   selector:
     app: cravely-backend
   ports:
-    - protocol: TCP
+    - name: http
+      protocol: TCP
       port: 3000
       targetPort: 3000

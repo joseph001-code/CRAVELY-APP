@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cravely-backend
+  namespace: monitoring
+  labels:
+    release: cravely-monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - cravely
+  selector:
+    matchLabels:
+      app: cravely-backend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      scheme: http

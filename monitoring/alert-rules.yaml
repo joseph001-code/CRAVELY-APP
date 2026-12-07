@@ -1,0 +1,74 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cravely-alert-rules
+  namespace: monitoring
+  labels:
+    release: cravely-monitoring
+spec:
+  groups:
+    - name: cravely-application
+      rules:
+        - alert: CravelyBackendDown
+          expr: |
+            (up{namespace="cravely",service="backend"} == 0)
+            or
+            absent(up{namespace="cravely",service="backend"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "CRAVELY backend monitoring target is unavailable"
+            description: "Backend scraping has failed or the target is missing."
+
+        - alert: CravelyHighErrorRate
+          expr: |
+            100 *
+            sum(rate(cravely_http_requests_total{status_code=~"5.."}[5m]))
+            /
+            sum(rate(cravely_http_requests_total[5m]))
+            > 5
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CRAVELY high HTTP error rate"
+            description: "Server error rate exceeds 5 percent."
+
+        - alert: CravelyHighLatency
+          expr: |
+            sum(rate(cravely_http_request_duration_seconds_sum[5m]))
+            /
+            sum(rate(cravely_http_request_duration_seconds_count[5m]))
+            > 1
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CRAVELY high response time"
+            description: "Average response time exceeds 1 second."
+
+    - name: cravely-infrastructure
+      rules:
+        - alert: CravelyHighCPU
+          expr: |
+            100 * (1 - avg by(instance)
+            (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High server CPU usage"
+            description: "CPU usage exceeds 80 percent."
+
+        - alert: CravelyHighMemory
+          expr: |
+            100 * (1 -
+            node_memory_MemAvailable_bytes /
+            node_memory_MemTotal_bytes) > 85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High server memory usage"
+            description: "Memory usage exceeds 85 percent."

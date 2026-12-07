@@ -5,12 +5,14 @@ pipeline {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()
     }
-
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
     environment {
         DOCKERHUB_USER = 'josephantonyi157'
         FRONTEND_IMAGE = 'josephantonyi157/cravely-frontend'
         BACKEND_IMAGE = 'josephantonyi157/cravely-backend'
-        KUBECONFIG = '/var/lib/jenkins/.kube/config'
+        KUBECONFIG = '/etc/cravely-jenkins/config'
         K8S_NAMESPACE = 'cravely'
     }
 

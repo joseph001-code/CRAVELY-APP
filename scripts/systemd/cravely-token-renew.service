@@ -1,0 +1,10 @@
+[Unit]
+Description=CRAVELY Jenkins Kubernetes Token Renewal
+After=k3s.service
+Requires=k3s.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/cravely-renew-token.sh
+UMask=0077
